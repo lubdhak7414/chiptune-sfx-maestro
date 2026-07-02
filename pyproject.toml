@@ -1,0 +1,23 @@
+[project]
+name = "chiptune-sfx-maestro"
+version = "0.1.0"
+description = "Tiny NanoGPT that generates sfxr-style synth parameter strings for 8-bit game sound effects from text prompts"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26",
+    "torch>=2.2",
+    "tokenizers>=0.15",
+]
+
+[project.optional-dependencies]
+demo = ["gradio>=4.0"]
+dev = ["pytest>=8.0"]
+enrich = ["anthropic>=0.92"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["chiptune_sfx", "chiptune_sfx.data"]

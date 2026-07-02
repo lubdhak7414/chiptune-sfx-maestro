@@ -1,0 +1,13 @@
+*.md
+!README.md
+
+# python
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+
+# artifacts
+/data/
+checkpoints/
+*.wav
