@@ -114,34 +114,34 @@ def heuristic_label(params: SfxrParams) -> str | None:
 
 # noun phrases per category, mined from how CC0 8-bit pack authors name their files
 _CATEGORY_PHRASES = {
-    "jump": ["jump", "jump blip", "hop", "bounce", "character jump"],
-    "hit": ["hit", "impact", "damage hit", "hurt sound", "thwack"],
-    "coin": ["coin pickup", "coin ding", "collect point", "treasure pickup", "coin"],
-    "explosion": ["explosion", "blast", "boom", "bomb detonation"],
-    "door_open": ["door opening", "door creak", "gate opening"],
-    "door_close": ["door slamming shut", "door close thud", "gate closing"],
-    "footstep": ["footstep", "foot tap", "step on gravel"],
-    "powerup": ["powerup", "power-up", "item upgrade", "energy boost"],
-    "laser": ["laser shot", "laser zap", "blaster fire", "pew pew shot", "shoot"],
-    "ui_blip": ["menu blip", "ui click", "select blip", "menu navigate tick", "cursor blip"],
-    "ambient_loop": ["ambient drone", "background hum", "atmospheric pad"],
-    "teleport": ["teleport", "warp", "phase shift", "portal jump"],
-    "magic": ["spell cast", "magic sparkle", "enchantment", "magic zap"],
-    "fanfare": ["victory fanfare", "level complete jingle", "achievement jingle", "win tune"],
-    "game_over": ["game over jingle", "defeat tune", "lose jingle", "death melody"],
-    "error": ["error buzz", "wrong answer buzzer", "denied beep", "invalid action buzz"],
-    "synth": ["synth note", "synth stab", "retro synth tone", "arcade synth chord"],
-    "tone": ["test tone", "pure tone", "sine tone", "steady pitch"],
-    "random": ["random effect", "glitch sound", "arcade noise", "surprise chiptune sound"],
+    "jump": ["jump", "jump blip", "hop", "bounce", "character jump", "leap", "spring"],
+    "hit": ["hit", "impact", "damage hit", "hurt sound", "thwack", "smack", "bonk"],
+    "coin": ["coin pickup", "coin ding", "collect point", "treasure pickup", "coin", "ring collect", "gem pickup"],
+    "explosion": ["explosion", "blast", "boom", "bomb detonation", "detonation", "bomb drop"],
+    "door_open": ["door opening", "door creak", "gate opening", "hatch opening", "portcullis rising"],
+    "door_close": ["door slamming shut", "door close thud", "gate closing", "hatch closing", "slam shut"],
+    "footstep": ["footstep", "foot tap", "step on gravel", "boot step", "walking sound"],
+    "powerup": ["powerup", "power-up", "item upgrade", "energy boost", "shield activate", "mega collect"],
+    "laser": ["laser shot", "laser zap", "blaster fire", "pew pew shot", "shoot", "plasma bolt", "ray gun"],
+    "ui_blip": ["menu blip", "ui click", "select blip", "menu navigate tick", "cursor blip", "option select", "button press"],
+    "ambient_loop": ["ambient drone", "background hum", "atmospheric pad", "wind loop", "cave ambience"],
+    "teleport": ["teleport", "warp", "phase shift", "portal jump", "beam up", "warp zone"],
+    "magic": ["spell cast", "magic sparkle", "enchantment", "magic zap", "fairy dust", "mystic burst"],
+    "fanfare": ["victory fanfare", "level complete jingle", "achievement jingle", "win tune", "stage clear", "triumph"],
+    "game_over": ["game over jingle", "defeat tune", "lose jingle", "death melody", "fail sound", "game lost"],
+    "error": ["error buzz", "wrong answer buzzer", "denied beep", "invalid action buzz", "access denied", "reject tone"],
+    "synth": ["synth note", "synth stab", "retro synth tone", "arcade synth chord", "synth pad", "chiptune riff"],
+    "tone": ["test tone", "pure tone", "sine tone", "steady pitch", "beep", "signal tone"],
+    "random": ["random effect", "glitch sound", "arcade noise", "surprise chiptune sound", "weird bleep", "odd buzz"],
 }
 
 _CATEGORY_PHRASES["menu_select"] = _CATEGORY_PHRASES["ui_blip"]
 
 _WAVE_NAMES = {
-    WAVE_SQUARE: ["square wave", "8-bit square", "pulse wave"],
-    WAVE_SAWTOOTH: ["sawtooth", "buzzy saw", "saw wave"],
-    WAVE_SINE: ["sine", "pure tone", "smooth sine"],
-    WAVE_NOISE: ["noise", "white noise", "noise channel"],
+    WAVE_SQUARE: ["square wave", "8-bit square", "pulse wave", "hollow square"],
+    WAVE_SAWTOOTH: ["sawtooth", "buzzy saw", "saw wave", "sharp saw"],
+    WAVE_SINE: ["sine", "pure tone", "smooth sine", "clean sine"],
+    WAVE_NOISE: ["noise", "white noise", "noise channel", "static burst"],
 }
 
 _STYLE_TAGS = [
@@ -150,6 +150,11 @@ _STYLE_TAGS = [
     "8-bit arcade style",
     "Game Boy style",
     "old-school console sound",
+    "Commodore 64 style",
+    "Sega Genesis era",
+    "Atari 2600 sound",
+    "FM synthesis vibe",
+    "tracker module sound",
 ]
 
 
@@ -157,27 +162,57 @@ def _acoustic_clauses(params: SfxrParams, rng: random.Random) -> list[str]:
     """Clauses describing what's actually audible in the params, one per feature."""
     clauses = []
     if params.freq_slide > 0.1:
-        clauses.append(rng.choice(["with a quick upward pitch sweep", "rising in pitch"]))
+        clauses.append(rng.choice([
+            "with a quick upward pitch sweep", "rising in pitch",
+            "pitch climbs up", "ascending frequency",
+        ]))
     elif params.freq_slide < -0.1:
-        clauses.append(rng.choice(["with a falling pitch slide", "sweeping downward"]))
+        clauses.append(rng.choice([
+            "with a falling pitch slide", "sweeping downward",
+            "pitch drops fast", "descending frequency",
+        ]))
     if params.arp_mod > 0.2:
-        clauses.append(rng.choice(["with an ascending arpeggio", "with a sparkle arpeggio"]))
+        clauses.append(rng.choice([
+            "with an ascending arpeggio", "with a sparkle arpeggio",
+            "arpeggiated upward", "chord sweep rising",
+        ]))
     elif params.arp_mod < -0.2:
-        clauses.append("with a descending arpeggio")
+        clauses.append(rng.choice([
+            "with a descending arpeggio", "arpeggiated downward",
+            "chord sweep falling",
+        ]))
     if params.vib_strength > 0.2:
-        clauses.append(rng.choice(["with a vibrato warble", "wobbling"]))
+        clauses.append(rng.choice([
+            "with a vibrato warble", "wobbling", "vibrating",
+            "with a pitch wobble",
+        ]))
     if params.phaser_offset > 0.15 or params.phaser_sweep < -0.1:
-        clauses.append("with a phaser swoosh")
+        clauses.append(rng.choice([
+            "with a phaser swoosh", "phaser sweep", "flanging effect",
+        ]))
     if params.repeat_speed > 0.3:
-        clauses.append(rng.choice(["stuttering rapidly", "with a repeating stutter"]))
+        clauses.append(rng.choice([
+            "stuttering rapidly", "with a repeating stutter",
+            "looping quickly", "rapid retrigger",
+        ]))
     if params.env_punch > 0.3:
-        clauses.append("with a punchy attack")
+        clauses.append(rng.choice([
+            "with a punchy attack", "hard hitting", "snappy transient",
+        ]))
     if params.env_attack > 0.2:
-        clauses.append("fading in softly")
+        clauses.append(rng.choice([
+            "fading in softly", "slow attack", "gradual onset",
+        ]))
     if params.lpf_freq < 0.5:
-        clauses.append(rng.choice(["muffled", "dull and filtered"]))
+        clauses.append(rng.choice([
+            "muffled", "dull and filtered", "low-pass filtered",
+            "warm and dark",
+        ]))
     if params.hpf_freq > 0.4:
-        clauses.append(rng.choice(["thin and crispy", "tinny"]))
+        clauses.append(rng.choice([
+            "thin and crispy", "tinny", "high-pass filtered",
+            "bright and sharp",
+        ]))
     return clauses
 
 
@@ -189,13 +224,32 @@ def describe(category: str, params: SfxrParams, rng: random.Random) -> str:
     # ambient_loop, which holds a long sustain with little decay)
     length = "short" if params.env_sustain + params.env_decay < 0.5 else "long"
     noun = rng.choice(_CATEGORY_PHRASES[category])
+    wave = rng.choice(_WAVE_NAMES[params.wave_type])
     clauses = _acoustic_clauses(params, rng)
     rng.shuffle(clauses)
     clauses = clauses[: rng.randint(0, 2)]
 
-    parts = [f"a {length} {pitch}-pitched {noun}"]
-    if rng.random() < 0.5:
-        parts[0] = f"a {length} {pitch}-pitched {rng.choice(_WAVE_NAMES[params.wave_type])} {noun}"
+    # pick a template pattern for variety
+    template = rng.randint(0, 5)
+    if template == 0:
+        parts = [f"a {length} {pitch}-pitched {noun}"]
+        if rng.random() < 0.5:
+            parts[0] = f"a {length} {pitch}-pitched {wave} {noun}"
+    elif template == 1:
+        parts = [f"{noun}", f"{pitch} pitch"]
+        if rng.random() < 0.4:
+            parts.append(wave)
+    elif template == 2:
+        parts = [f"{length} {noun}"]
+        if rng.random() < 0.5:
+            parts = [f"{length} {wave} {noun}"]
+    elif template == 3:
+        parts = [f"a {pitch} {noun}"]
+    elif template == 4:
+        parts = [f"{category.replace('_', ' ')}: {noun}"]
+    else:
+        parts = [f"{wave} {noun}"]
+
     parts.extend(clauses)
     if rng.random() < 0.4:
         parts.append(rng.choice(_STYLE_TAGS))

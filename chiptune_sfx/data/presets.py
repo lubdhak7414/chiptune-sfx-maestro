@@ -219,10 +219,10 @@ def synth(rng: random.Random) -> SfxrParams:
 def tone(rng: random.Random) -> SfxrParams:
     return SfxrParams(
         wave_type=WAVE_SINE,
-        base_freq=0.35173364,
+        base_freq=0.2 + _frnd(rng, 0.6),
         env_attack=0.0,
-        env_sustain=0.6641,
-        env_decay=0.0,
+        env_sustain=0.4 + _frnd(rng, 0.5),
+        env_decay=_frnd(rng, 0.2),
         env_punch=0.0,
     )
 

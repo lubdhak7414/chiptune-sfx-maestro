@@ -11,6 +11,7 @@ TODO(phase-4): checkpoint to Hugging Face Hub, lr schedule.
 from __future__ import annotations
 
 import argparse
+import math
 import random
 import time
 
@@ -88,6 +89,8 @@ def main() -> None:
     parser.add_argument("--steps", type=int, default=5000)
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--lr", type=float, default=3e-4)
+    parser.add_argument("--min-lr", type=float, default=1e-5)
+    parser.add_argument("--warmup-steps", type=int, default=200)
     parser.add_argument("--val-frac", type=float, default=0.05)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--eval-every", type=int, default=250)
@@ -122,11 +125,20 @@ def main() -> None:
     )
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.1)
 
+    def lr_schedule(step: int) -> float:
+        if step < args.warmup_steps:
+            return args.lr * step / max(args.warmup_steps, 1)
+        progress = (step - args.warmup_steps) / max(args.steps - args.warmup_steps, 1)
+        return args.min_lr + 0.5 * (args.lr - args.min_lr) * (1 + math.cos(math.pi * progress))
+
     best_val = float("inf")
     evals_since_best = 0
     model.train()
     t0 = time.time()
     for step in range(1, args.steps + 1):
+        lr = lr_schedule(step)
+        for group in optimizer.param_groups:
+            group["lr"] = lr
         x, y = get_batch(train_data, config.block_size, args.batch_size, device, pad_token)
         _, loss = model(x, y)
         optimizer.zero_grad(set_to_none=True)

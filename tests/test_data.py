@@ -93,14 +93,13 @@ def test_all_presets_are_valid_corpus_categories():
         assert params == params.clamped()
 
 
-def test_tone_preset_matches_jsfxr_constants():
+def test_tone_preset_is_sine_and_sustained():
     params = preset_params("tone", random.Random(999))
-    assert params.wave_type == 2
-    assert params.base_freq == 0.35173364
+    assert params.wave_type == 2  # sine
     assert params.env_attack == 0.0
-    assert params.env_sustain == 0.6641
-    assert params.env_decay == 0.0
     assert params.env_punch == 0.0
+    assert params.base_freq > 0.0  # non-zero frequency
+    assert params.env_sustain > 0.0  # sustained tone
 
 
 def test_random_params_exercises_freq_limit():

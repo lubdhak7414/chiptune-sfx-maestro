@@ -16,10 +16,10 @@ class GPTConfig:
     # plus the 23-field param string comfortably fit in 256
     block_size: int = 256
     vocab_size: int = 1500
-    n_layer: int = 8
-    n_head: int = 8
-    n_embd: int = 512
-    dropout: float = 0.1
+    n_layer: int = 6
+    n_head: int = 6
+    n_embd: int = 384
+    dropout: float = 0.2
 
 
 class CausalSelfAttention(nn.Module):
