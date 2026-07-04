@@ -45,6 +45,144 @@ _CATEGORY_PROMPTS = {
 # Wave type labels for display.
 _WAVE_NAMES = {0: "square", 1: "sawtooth", 2: "sine", 3: "noise"}
 
+# Retro arcade theme: NES/Game Boy palette, pixel fonts, hard borders, no radius,
+# CRT-style scanline overlay. Gradio's CSS custom properties (--button-*, --block-*,
+# --radius-*) are the stable theming hook across Gradio versions; raw element
+# selectors (button, input, h1) back that up since Gradio's internal class names
+# churn across releases.
+_CUSTOM_CSS = """
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+
+.gradio-container {
+    --body-background-fill: #12121c;
+    --background-fill-primary: #1a1a2e;
+    --background-fill-secondary: #16162a;
+    --block-background-fill: #1a1a2e;
+    --block-border-color: #00ffff;
+    --block-border-width: 3px;
+    --block-label-text-color: #ffff00;
+    --block-title-text-color: #ffff00;
+    --border-color-primary: #00ffff;
+    --body-text-color: #c7de8b;
+    --button-primary-background-fill: #ff0080;
+    --button-primary-background-fill-hover: #ff40a0;
+    --button-primary-text-color: #12121c;
+    --button-secondary-background-fill: #1a1a2e;
+    --button-secondary-background-fill-hover: #26264a;
+    --button-secondary-text-color: #00ffff;
+    --button-secondary-border-color: #00ffff;
+    --input-background-fill: #0d0d16;
+    --radius-sm: 0px;
+    --radius-md: 0px;
+    --radius-lg: 0px;
+    --radius-xl: 0px;
+    background: #12121c !important;
+    position: relative;
+}
+
+.gradio-container::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.25;
+    background: repeating-linear-gradient(
+        0deg, rgba(0, 0, 0, 0.35) 0px, rgba(0, 0, 0, 0.35) 1px,
+        transparent 1px, transparent 3px
+    );
+}
+
+.gradio-container, .gradio-container * {
+    font-family: 'VT323', monospace !important;
+}
+
+.gradio-container p, .gradio-container span, .gradio-container label {
+    font-size: 18px !important;
+}
+
+.gradio-container h1 {
+    font-family: 'Press Start 2P', monospace !important;
+    font-size: 26px !important;
+    color: #ffff00 !important;
+    text-shadow: 3px 3px 0 #ff0080;
+    letter-spacing: 1px;
+    line-height: 1.8 !important;
+    margin-bottom: 4px !important;
+}
+
+.gradio-container h3 {
+    font-family: 'Press Start 2P', monospace !important;
+    font-size: 13px !important;
+    color: #00ffff !important;
+    letter-spacing: 1px;
+    line-height: 1.8 !important;
+}
+
+.gradio-container button {
+    font-family: 'Press Start 2P', monospace !important;
+    font-size: 11px !important;
+    text-transform: uppercase;
+    border-radius: 0 !important;
+    border-width: 3px !important;
+    box-shadow: 4px 4px 0 #ff0080 !important;
+    transition: transform 0.05s linear, box-shadow 0.05s linear !important;
+}
+
+.gradio-container button:hover {
+    filter: brightness(1.25);
+}
+
+.gradio-container button:active {
+    transform: translate(4px, 4px) !important;
+    box-shadow: 0 0 0 transparent !important;
+}
+
+#generate-btn {
+    box-shadow: 5px 5px 0 #00ffff !important;
+    font-size: 14px !important;
+    padding: 14px !important;
+}
+
+/* Gradio's own scoped Svelte styles set font-family on textarea with !important
+   at (0,1,1) specificity, tying with a plain ".gradio-container textarea" rule
+   and winning on source order. Repeating the container class is a standard
+   specificity-boost hack (each repeat counts again) to reliably outrank it. */
+.gradio-container.gradio-container.gradio-container textarea,
+.gradio-container.gradio-container.gradio-container input[type="text"],
+.gradio-container.gradio-container.gradio-container input[type="number"] {
+    font-family: 'VT323', monospace !important;
+    font-size: 20px !important;
+    border-radius: 0 !important;
+    border-width: 3px !important;
+    background: #0d0d16 !important;
+    color: #c7de8b !important;
+}
+
+.gradio-container input[type="range"] {
+    accent-color: #ff0080;
+}
+
+/* Single CSS-grid container for all category buttons: fixed 4 columns so a
+   trailing partial row leaves empty cells instead of flexbox stretching the
+   leftover buttons to fill the row (Gradio's Row is a flex container). */
+.cat-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 8px !important;
+}
+
+.cat-grid button {
+    font-size: 9px !important;
+    padding: 8px 4px !important;
+    width: 100% !important;
+}
+
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: #12121c; }
+::-webkit-scrollbar-thumb { background: #ff0080; border: 2px solid #000; }
+"""
+
 
 def _load_model(checkpoint: str, tokenizer_path: str, device: str) -> tuple[GPT, Tokenizer]:
     ckpt = torch.load(checkpoint, map_location=device, weights_only=False)
@@ -84,8 +222,8 @@ def build_app(model: GPT, tokenizer: Tokenizer, device: str) -> gr.Blocks:
         info = f"{duration:.2f}s  |  {len(audio)} samples  |  {SAMPLE_RATE} Hz"
         return path, params.to_string(), _format_params(params), info
 
-    with gr.Blocks(title="Chiptune SFX Maestro") as demo:
-        gr.Markdown("# 🎮 Chiptune SFX Maestro\nType a text prompt, get an 8-bit sound effect.")
+    with gr.Blocks(title="Chiptune SFX Maestro", css=_CUSTOM_CSS) as demo:
+        gr.Markdown("# ▶ CHIPTUNE SFX MAESTRO\nType a text prompt, get an 8-bit sound effect.")
 
         with gr.Row():
             with gr.Column(scale=2):
@@ -98,21 +236,11 @@ def build_app(model: GPT, tokenizer: Tokenizer, device: str) -> gr.Blocks:
                     minimum=0.1, maximum=2.0, value=0.8, step=0.05,
                     label="Temperature",
                 )
-                generate_btn = gr.Button("Generate", variant="primary")
+                generate_btn = gr.Button("▶ Generate", variant="primary", elem_id="generate-btn")
 
                 gr.Markdown("### Quick categories")
-                with gr.Row():
-                    for cat in CATEGORIES[:6]:
-                        gr.Button(cat, size="sm").click(
-                            lambda c=cat: _CATEGORY_PROMPTS[c], outputs=prompt
-                        )
-                with gr.Row():
-                    for cat in CATEGORIES[6:12]:
-                        gr.Button(cat, size="sm").click(
-                            lambda c=cat: _CATEGORY_PROMPTS[c], outputs=prompt
-                        )
-                with gr.Row():
-                    for cat in CATEGORIES[12:]:
+                with gr.Row(elem_classes="cat-grid"):
+                    for cat in CATEGORIES:
                         gr.Button(cat, size="sm").click(
                             lambda c=cat: _CATEGORY_PROMPTS[c], outputs=prompt
                         )
