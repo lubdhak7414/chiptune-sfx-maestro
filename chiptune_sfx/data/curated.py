@@ -39,6 +39,9 @@ _CATEGORY_RULES = [
     ("bump", "hit"),
     ("hurt", "hit"),
     ("jump", "jump"),
+    ("alarms/", "error"),
+    ("alert", "error"),
+    ("score", "coin"),
     # categories added from CC0 pack naming conventions; no curated packs use these
     # names yet, but future downloads into data/raw/ will match automatically
     ("teleport", "teleport"),
