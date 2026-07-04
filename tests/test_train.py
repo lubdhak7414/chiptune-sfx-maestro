@@ -6,11 +6,21 @@ from chiptune_sfx.train import get_batch
 
 
 def test_get_batch_keeps_examples_separate_and_masks_padding():
-    data = [torch.tensor([10, 11, 12], dtype=torch.long)]
+    data = [(torch.tensor([10, 11, 12], dtype=torch.long), 0)]
     x, y = get_batch(data, block_size=5, batch_size=2, device="cpu", pad_token=0)
 
     assert x.tolist() == [[10, 11, 12, 0, 0], [10, 11, 12, 0, 0]]
     assert y.tolist() == [[11, 12, -1, -1, -1], [11, 12, -1, -1, -1]]
+
+
+def test_get_batch_mask_prompt_blanks_targets_before_params_idx():
+    data = [(torch.tensor([10, 11, 12, 13], dtype=torch.long), 2)]
+    x, y = get_batch(
+        data, block_size=5, batch_size=1, device="cpu", pad_token=0, mask_prompt=True
+    )
+
+    assert x.tolist() == [[10, 11, 12, 13, 0]]
+    assert y.tolist() == [[-1, -1, 13, -1, -1]]
 
 
 def test_validate_tokenizer_for_model_rejects_vocab_mismatch():
