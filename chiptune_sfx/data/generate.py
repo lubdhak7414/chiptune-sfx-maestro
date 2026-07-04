@@ -213,6 +213,50 @@ def _acoustic_clauses(params: SfxrParams, rng: random.Random) -> list[str]:
             "thin and crispy", "tinny", "high-pass filtered",
             "bright and sharp",
         ]))
+    if params.lpf_resonance > 0.4:
+        clauses.append(rng.choice([
+            "with a resonant ring", "whiny resonance", "ringing filter",
+        ]))
+    if params.env_sustain > 0.6:
+        clauses.append(rng.choice([
+            "held note", "sustained tone", "long held sustain",
+        ]))
+    elif params.env_sustain < 0.1:
+        clauses.append(rng.choice([
+            "clipped short", "cut off abruptly", "no sustain",
+        ]))
+    if params.vib_speed > 0.6 and params.vib_strength > 0.2:
+        clauses.append(rng.choice([
+            "fast wobble", "rapid vibrato", "fluttering pitch",
+        ]))
+    if params.duty > 0.7 and params.wave_type == WAVE_SQUARE:
+        clauses.append(rng.choice([
+            "narrow pulse", "thin reedy square", "nasal tone",
+        ]))
+    if abs(params.freq_delta_slide) > 0.3:
+        clauses.append(rng.choice([
+            "with a curving pitch bend", "accelerating slide", "swooping bend",
+        ]))
+    if params.arp_mod != 0.0 and params.arp_speed > 0.6:
+        clauses.append(rng.choice([
+            "quick arpeggio steps", "fast chord flicker",
+        ]))
+    elif params.arp_mod != 0.0 and params.arp_speed < 0.2:
+        clauses.append(rng.choice([
+            "slow arpeggio steps", "lazy chord shift",
+        ]))
+    if params.lpf_sweep < -0.2:
+        clauses.append(rng.choice([
+            "filter closing down", "wah-like filter sweep", "darkening over time",
+        ]))
+    elif params.lpf_sweep > 0.2:
+        clauses.append(rng.choice([
+            "filter opening up", "brightening over time",
+        ]))
+    if abs(params.hpf_sweep) > 0.3:
+        clauses.append(rng.choice([
+            "shifting high-pass sweep", "moving treble filter",
+        ]))
     return clauses
 
 
@@ -227,7 +271,12 @@ def describe(category: str, params: SfxrParams, rng: random.Random) -> str:
     wave = rng.choice(_WAVE_NAMES[params.wave_type])
     clauses = _acoustic_clauses(params, rng)
     rng.shuffle(clauses)
-    clauses = clauses[: rng.randint(0, 2)]
+    # random has no category-level prior to fall back on when description is sparse
+    # (every other category's params cluster in an archetypal range regardless of
+    # which clauses happen to get sampled) — reveal everything describable instead
+    # of a random 0-3 subset.
+    if category != "random":
+        clauses = clauses[: rng.randint(0, 3)]
 
     # pick a template pattern for variety
     template = rng.randint(0, 5)
@@ -246,7 +295,9 @@ def describe(category: str, params: SfxrParams, rng: random.Random) -> str:
     elif template == 3:
         parts = [f"a {pitch} {noun}"]
     elif template == 4:
-        parts = [f"{category.replace('_', ' ')}: {noun}"]
+        # note: no category name here — make_example() already prefixes the
+        # prompt with "category: ", so repeating it produced e.g. "random: random: ..."
+        parts = [f"{noun}: {wave}, {pitch} pitch"]
     else:
         parts = [f"{wave} {noun}"]
 
