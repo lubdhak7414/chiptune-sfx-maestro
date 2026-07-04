@@ -367,6 +367,53 @@ def game_over(rng: random.Random) -> SfxrParams:
     )
 
 
+def door_open(rng: random.Random) -> SfxrParams:
+    # low tonal creak, slow upward slide — mirrors generate.py's door_open heuristic bucket
+    return SfxrParams(
+        wave_type=_rnd(rng, 1),
+        duty=_frnd(rng, 0.5),
+        base_freq=0.05 + _frnd(rng, 0.15),
+        freq_slide=0.03 + _frnd(rng, 0.12),
+        env_attack=0.05 + _frnd(rng, 0.1),
+        env_sustain=0.3 + _frnd(rng, 0.3),
+        env_decay=0.2 + _frnd(rng, 0.3),
+        vib_strength=_frnd(rng, 0.15),
+        vib_speed=_frnd(rng, 0.3),
+    )
+
+
+def door_close(rng: random.Random) -> SfxrParams:
+    # low punchy thud with falling pitch — mirrors generate.py's door_close heuristic bucket
+    return SfxrParams(
+        wave_type=_rnd(rng, 1),
+        duty=_frnd(rng, 0.5),
+        base_freq=0.05 + _frnd(rng, 0.15),
+        freq_slide=-0.1 - _frnd(rng, 0.25),
+        env_attack=0.0,
+        env_sustain=0.05 + _frnd(rng, 0.15),
+        env_punch=0.2 + _frnd(rng, 0.3),
+        env_decay=0.1 + _frnd(rng, 0.3),
+        lpf_freq=0.2 + _frnd(rng, 0.4),
+    )
+
+
+def ambient_loop(rng: random.Random) -> SfxrParams:
+    # long steady drone: soft attack, held sustain, no pitch movement, no pop —
+    # mirrors generate.py's ambient_loop heuristic bucket
+    return SfxrParams(
+        wave_type=_rnd(rng, 2),
+        duty=_frnd(rng, 0.5),
+        base_freq=0.05 + _frnd(rng, 0.3),
+        env_attack=0.15 + _frnd(rng, 0.3),
+        env_sustain=0.6 + _frnd(rng, 0.4),
+        env_punch=0.0,
+        env_decay=0.2 + _frnd(rng, 0.3),
+        vib_strength=_frnd(rng, 0.2),
+        vib_speed=_frnd(rng, 0.3),
+        lpf_freq=0.3 + _frnd(rng, 0.5),
+    )
+
+
 def error(rng: random.Random) -> SfxrParams:
     p = SfxrParams(
         wave_type=_rnd(rng, 1),
@@ -402,6 +449,9 @@ PRESETS = {
     "fanfare": fanfare,
     "game_over": game_over,
     "error": error,
+    "door_open": door_open,
+    "door_close": door_close,
+    "ambient_loop": ambient_loop,
 }
 
 
