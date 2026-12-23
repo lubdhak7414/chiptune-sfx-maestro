@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import math
+import os
 import random
 import time
 
@@ -180,6 +181,7 @@ def main() -> None:
         else "mps" if torch.backends.mps.is_available()
         else "cpu"
     )
+    os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     torch.manual_seed(args.seed)
     tokenizer = Tokenizer.from_file(args.tokenizer)
     pad_token = tokenizer.token_to_id("<|pad|>")

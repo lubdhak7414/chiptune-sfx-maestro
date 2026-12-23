@@ -7,7 +7,7 @@ requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.26",
     "torch>=2.2",
-    "tokenizers>=0.15",
+    "tokenizers>=0.15,<1",
 ]
 
 [project.optional-dependencies]

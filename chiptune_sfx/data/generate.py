@@ -16,6 +16,7 @@ descriptions instead of two fixed templates.
 from __future__ import annotations
 
 import argparse
+import os
 import random
 
 from chiptune_sfx.data.presets import PRESETS, preset_params
@@ -328,6 +329,7 @@ def main() -> None:
     rng = random.Random(args.seed)
     categories = sorted(PRESETS)
     kept = 0
+    os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     with open(args.out, "w") as f:
         while kept < args.n:
             if rng.random() < args.preset_frac:

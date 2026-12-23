@@ -34,7 +34,13 @@ def train_tokenizer(
     else:
         tokenizer.pre_tokenizer = ByteLevel(add_prefix_space=False)
     tokenizer.decoder = ByteLevelDecoder()
-    trainer = BpeTrainer(vocab_size=vocab_size, special_tokens=SPECIAL_TOKENS)
+    # seed all 256 bytes: with unk_token=None a byte unseen in the corpus is
+    # silently dropped from the user's prompt
+    trainer = BpeTrainer(
+        vocab_size=vocab_size,
+        special_tokens=SPECIAL_TOKENS,
+        initial_alphabet=ByteLevel.alphabet(),
+    )
     tokenizer.train([corpus_path], trainer)
     return tokenizer
 
