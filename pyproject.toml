@@ -11,7 +11,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-demo = ["gradio>=4.0"]
+demo = ["gradio>=6,<7"]
 dev = ["pytest>=8.0"]
 enrich = ["anthropic>=0.92"]
 

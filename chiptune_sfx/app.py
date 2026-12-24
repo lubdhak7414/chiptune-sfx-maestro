@@ -222,7 +222,7 @@ def build_app(model: GPT, tokenizer: Tokenizer, device: str) -> gr.Blocks:
         info = f"{duration:.2f}s  |  {len(audio)} samples  |  {SAMPLE_RATE} Hz"
         return path, params.to_string(), _format_params(params), info
 
-    with gr.Blocks(title="Chiptune SFX Maestro", css=_CUSTOM_CSS) as demo:
+    with gr.Blocks(title="Chiptune SFX Maestro") as demo:
         gr.Markdown("# ▶ CHIPTUNE SFX MAESTRO\nType a text prompt, get an 8-bit sound effect.")
 
         with gr.Row():
@@ -284,7 +284,7 @@ def main() -> None:
     print(f"model loaded: {model.num_params() / 1e6:.1f}M params, vocab={tokenizer.get_vocab_size()}")
 
     demo = build_app(model, tokenizer, device)
-    demo.launch(server_port=args.port, share=args.share)
+    demo.launch(server_port=args.port, share=args.share, css=_CUSTOM_CSS)
 
 
 if __name__ == "__main__":
