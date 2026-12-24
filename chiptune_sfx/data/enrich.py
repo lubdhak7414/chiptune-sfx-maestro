@@ -69,7 +69,9 @@ def _chunk_prompt(chunk: list[tuple[str, str, str]]) -> str:
     )
 
 
-def enrich_anthropic(examples: list[tuple[str, str, str]], model: str) -> list[str]:
+def enrich_anthropic(
+    examples: list[tuple[str, str, str]], model: str, batch_id: str | None = None
+) -> list[str]:
     """Return one description per example, LLM-written by Anthropic batch requests."""
     import anthropic
     from anthropic.types.message_create_params import MessageCreateParamsNonStreaming
@@ -91,8 +93,12 @@ def enrich_anthropic(examples: list[tuple[str, str, str]], model: str) -> list[s
         for i, chunk in enumerate(chunks)
     ]
 
-    batch = client.messages.batches.create(requests=requests)
-    print(f"batch {batch.id}: {len(requests)} requests for {len(examples)} examples")
+    if batch_id:
+        batch = client.messages.batches.retrieve(batch_id)
+        print(f"resuming batch {batch.id}")
+    else:
+        batch = client.messages.batches.create(requests=requests)
+        print(f"batch {batch.id}: {len(requests)} requests for {len(examples)} examples")
     while True:
         batch = client.messages.batches.retrieve(batch.id)
         if batch.processing_status == "ended":
@@ -107,8 +113,12 @@ def enrich_anthropic(examples: list[tuple[str, str, str]], model: str) -> list[s
             print(f"  {result.custom_id}: {result.result.type}, keeping originals")
             continue
         index = int(result.custom_id.split("-")[1])
-        text = next(b.text for b in result.result.message.content if b.type == "text")
-        rewritten = json.loads(text)["descriptions"]
+        try:
+            text = next(b.text for b in result.result.message.content if b.type == "text")
+            rewritten = json.loads(text)["descriptions"]
+        except (StopIteration, ValueError, KeyError, TypeError):
+            print(f"  {result.custom_id}: unreadable reply, keeping originals")
+            continue
         chunk = chunks[index]
         if len(rewritten) != len(chunk):
             print(f"  {result.custom_id}: got {len(rewritten)}/{len(chunk)}, keeping originals")
@@ -118,10 +128,12 @@ def enrich_anthropic(examples: list[tuple[str, str, str]], model: str) -> list[s
     return descriptions
 
 
-def enrich(examples: list[tuple[str, str, str]], model: str, provider: str) -> list[str]:
+def enrich(
+    examples: list[tuple[str, str, str]], model: str, provider: str, batch_id: str | None = None
+) -> list[str]:
     """Return one description per example using the selected enrichment provider."""
     if provider == "anthropic":
-        return enrich_anthropic(examples, model)
+        return enrich_anthropic(examples, model, batch_id)
     if provider == "none":
         return [desc for _, desc, _ in examples]
     raise ValueError(f"unsupported provider {provider!r}")
@@ -139,6 +151,11 @@ def main() -> None:
         help="LLM provider; use 'none' to parse/rewrite without changing descriptions",
     )
     parser.add_argument("--limit", type=int, default=0, help="only enrich the first N lines")
+    parser.add_argument(
+        "--batch-id",
+        help="collect an already submitted batch instead of paying for a new one "
+        "(use the same --corpus and --limit as the run that submitted it)",
+    )
     args = parser.parse_args()
 
     if args.provider == "anthropic":
@@ -150,14 +167,14 @@ def main() -> None:
     examples = parse_corpus(args.corpus)
     if not examples:
         sys.exit(f"no parseable examples in {args.corpus}")
-    if args.limit:
-        examples = examples[: args.limit]
-
-    descriptions = enrich(examples, args.model, args.provider)
+    selected = examples[: args.limit] if args.limit else examples
+    descriptions = enrich(selected, args.model, args.provider, args.batch_id)
+    # lines past --limit keep their description, so an in-place run loses nothing
+    descriptions += [desc for _, desc, _ in examples[len(selected):]]
     with open(args.out, "w") as f:
         for (category, _, params), desc in zip(examples, descriptions):
             f.write(make_example(category, desc, SfxrParams.from_string(params)) + "\n")
-    print(f"wrote {len(examples)} enriched examples to {args.out}")
+    print(f"wrote {len(examples)} examples ({len(selected)} enriched) to {args.out}")
 
 
 if __name__ == "__main__":

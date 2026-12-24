@@ -38,10 +38,15 @@ def random_params(rng: random.Random) -> SfxrParams:
     full schema; the effect fields (repeat, phaser, filter sweeps) use cubed/quintic
     draws like sfxr's randomize, keeping most samples close to zero.
     """
+    wave_type = rng.randint(WAVE_SQUARE, WAVE_NOISE)
+    base_freq = rng.random()
+    # a cutoff above the starting pitch ends the sound on its first sample
+    freq_limit = (rng.random() ** 2) if rng.random() < 0.25 else 0.0
+    freq_limit = min(freq_limit, base_freq * 0.9)
     return SfxrParams(
-        wave_type=rng.randint(WAVE_SQUARE, WAVE_NOISE),
-        base_freq=rng.random(),
-        freq_limit=(rng.random() ** 2) if rng.random() < 0.25 else 0.0,
+        wave_type=wave_type,
+        base_freq=base_freq,
+        freq_limit=freq_limit,
         freq_slide=rng.uniform(-1.0, 1.0) ** 3,
         freq_delta_slide=rng.uniform(-1.0, 1.0) ** 5,
         duty=rng.random(),
