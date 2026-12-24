@@ -86,7 +86,7 @@ Five phases, glued together by one shared artifact: the training-string format
 |---|---|---|
 | 1. Dataset | `data/generate.py`, `data/presets.py`, `data/curated.py`, `data/validate.py` | Mix heuristically-labeled random params, jsfxr preset ports, and (optionally) real curated sfxr/bfxr packs into a validated text corpus |
 | 2. Tokenizer | `tokenizer.py` | BPE tokenizer trained directly on the corpus (~1k vocab) |
-| 3. Architecture | `model.py` | Raw PyTorch decoder-only transformer, nanoGPT-style (n_layer=8, n_head=8, n_embd=512) |
+| 3. Architecture | `model.py` | Raw PyTorch decoder-only transformer, nanoGPT-style (n_layer=6, n_head=6, n_embd=384) |
 | 4. Training | `train.py` | Train/val split, EMA of weights, early stopping, per-category loss diagnostics |
 | 5. Rendering & demo | `sample.py`, `render.py`, `app.py` | Prompt -> params -> jsfxr-compatible WAV, plus a Gradio browser UI |
 

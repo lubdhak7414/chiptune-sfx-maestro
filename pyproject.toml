@@ -7,11 +7,11 @@ requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.26",
     "torch>=2.2",
-    "tokenizers>=0.15",
+    "tokenizers>=0.15,<1",
 ]
 
 [project.optional-dependencies]
-demo = ["gradio>=4.0"]
+demo = ["gradio>=6,<7"]
 dev = ["pytest>=8.0"]
 enrich = ["anthropic>=0.92"]
 

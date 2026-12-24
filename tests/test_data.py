@@ -1,5 +1,7 @@
 import random
 
+import pytest
+
 from chiptune_sfx.data.curated import (
     category_for,
     parse_bfxr_settings,
@@ -127,3 +129,52 @@ def test_preset_audio_smoke():
         assert len(audio) <= SAMPLE_RATE * 10, category
         assert audio.max() <= 1.0 and audio.min() >= -1.0, category
         assert (audio != 0.0).any(), category
+
+
+def test_random_params_cutoff_stays_below_base_freq():
+    rng = random.Random(0)
+    for _ in range(2000):
+        params = random_params(rng)
+        assert params.freq_limit == 0.0 or params.freq_limit < params.base_freq
+
+
+def test_enrich_limit_keeps_the_rest_of_the_corpus(tmp_path, monkeypatch):
+    from chiptune_sfx.data import enrich
+
+    path = tmp_path / "corpus.txt"
+    path.write_text("".join(
+        make_example("jump", f"hop number {i}", SfxrParams(base_freq=0.4)) + "\n"
+        for i in range(30)
+    ))
+    before = path.read_text()
+    monkeypatch.setattr(
+        "sys.argv",
+        ["enrich", "--provider", "none", "--limit", "10", "--corpus", str(path), "--out", str(path)],
+    )
+    enrich.main()
+    assert path.read_text() == before
+
+
+def test_enrich_keeps_originals_on_unreadable_reply(monkeypatch):
+    from types import SimpleNamespace as NS
+
+    anthropic = pytest.importorskip("anthropic")
+    from chiptune_sfx.data import enrich
+
+    def result(i, content):
+        return NS(custom_id=f"chunk-{i}", result=NS(type="succeeded", message=NS(content=content)))
+
+    class Batches:
+        def create(self, requests):
+            raise AssertionError("resume must not submit a new batch")
+
+        def retrieve(self, batch_id):
+            return NS(id=batch_id, processing_status="ended")
+
+        def results(self, batch_id):
+            return [result(0, []), result(1, [NS(type="text", text='{"desc')])]
+
+    monkeypatch.setattr(anthropic, "Anthropic", lambda: NS(messages=NS(batches=Batches())))
+    examples = [("jump", f"hop {i}", "") for i in range(25)]
+    out = enrich.enrich_anthropic(examples, "stub-model", batch_id="stub-batch")
+    assert out == [desc for _, desc, _ in examples]
