@@ -28,8 +28,34 @@ _OVERSAMPLING = 8
 _MAX_SAMPLES = SAMPLE_RATE * 10  # safety cap; envelope normally ends well before this
 
 
+def _frequency_state(p: SfxrParams) -> tuple:
+    """State reset both at synth start and on every repeat_speed retrigger.
+
+    As in sfxr/jsfxr, a repeat restarts pitch, slide, duty and arpeggio only; the
+    envelope, filters, vibrato and phaser keep running.
+    """
+    period = 100.0 / (p.base_freq * p.base_freq + 0.001)
+    max_period = 100.0 / (p.freq_limit * p.freq_limit + 0.001)
+    slide = 1.0 - p.freq_slide**3 * 0.01
+    delta_slide = -(p.freq_delta_slide**3) * 0.000001
+
+    square_duty = 0.5 - p.duty * 0.5
+    square_slide = -p.duty_sweep * 0.00005
+
+    if p.arp_mod >= 0:
+        arp_mult = 1.0 - p.arp_mod**2 * 0.9
+    else:
+        arp_mult = 1.0 + p.arp_mod**2 * 10.0
+    arp_limit = 0 if p.arp_speed == 1 else int((1 - p.arp_speed) ** 2 * 20000 + 32)
+    arp_time = 0
+    return (
+        period, max_period, slide, delta_slide, square_duty, square_slide,
+        arp_mult, arp_time, arp_limit,
+    )
+
+
 def _filter_envelope_phaser_state(p: SfxrParams) -> dict:
-    """State reset both at synth start and on every repeat_speed retrigger."""
+    """State set up once at synth start."""
     flt_w = p.lpf_freq**3 * 0.1
     flt_dmp = min(5.0 / (1.0 + p.lpf_resonance**2 * 20.0) * (0.01 + flt_w), 0.8)
     phaser_offset = p.phaser_offset**2 * 1020
@@ -70,20 +96,10 @@ def render(params: SfxrParams, sample_rate: int = SAMPLE_RATE) -> np.ndarray:
     """Render params to a mono float32 waveform in [-1, 1]."""
     p = params
 
-    period = 100.0 / (p.base_freq * p.base_freq + 0.001)
-    max_period = 100.0 / (p.freq_limit * p.freq_limit + 0.001)
-    slide = 1.0 - p.freq_slide**3 * 0.01
-    delta_slide = -(p.freq_delta_slide**3) * 0.000001
-
-    square_duty = 0.5 - p.duty * 0.5
-    square_slide = -p.duty_sweep * 0.00005
-
-    if p.arp_mod >= 0:
-        arp_mult = 1.0 - p.arp_mod**2 * 0.9
-    else:
-        arp_mult = 1.0 + p.arp_mod**2 * 10.0
-    arp_time = 0
-    arp_limit = 0 if p.arp_speed == 1 else int((1 - p.arp_speed) ** 2 * 20000 + 32)
+    (
+        period, max_period, slide, delta_slide, square_duty, square_slide,
+        arp_mult, arp_time, arp_limit,
+    ) = _frequency_state(p)
 
     repeat_time = 0
     repeat_limit = 0 if p.repeat_speed == 0 else int((1 - p.repeat_speed) ** 2 * 20000 + 32)
@@ -96,7 +112,10 @@ def render(params: SfxrParams, sample_rate: int = SAMPLE_RATE) -> np.ndarray:
         repeat_time += 1
         if repeat_limit and repeat_time >= repeat_limit:
             repeat_time = 0
-            s = _filter_envelope_phaser_state(p)
+            (
+                period, max_period, slide, delta_slide, square_duty, square_slide,
+                arp_mult, arp_time, arp_limit,
+            ) = _frequency_state(p)
 
         arp_time += 1
         if arp_limit and arp_time >= arp_limit:

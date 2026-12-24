@@ -42,3 +42,11 @@ def test_write_wav_roundtrip(tmp_path):
         assert f.getsampwidth() == 2
         assert f.getframerate() == SAMPLE_RATE
         assert f.getnframes() == len(audio)
+
+
+def test_repeat_does_not_restart_envelope():
+    params = SfxrParams(
+        base_freq=0.3, env_sustain=0.4, env_decay=0.4, arp_mod=0.4, arp_speed=0.4,
+        repeat_speed=0.5,
+    )
+    assert len(render(params)) < SAMPLE_RATE
